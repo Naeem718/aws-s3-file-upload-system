@@ -1,0 +1,38 @@
+# ===== Secrets — NEVER commit these =====
+backend/.env
+.env
+*.env.local
+
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+.pytest_cache/
+.hypothesis/
+*.egg-info/
+build/
+dist/
+
+# ===== Node / frontend test deps =====
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.vitest/
+
+# ===== OS / editor =====
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ===== Project-specific =====
+# Keep the bucket policy template, ignore any local generated copies
+bucket_policy.local.json

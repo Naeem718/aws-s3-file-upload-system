@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AWS S3 File Upload System | NAEEM ULLAH</title>
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      /* ----------  Design tokens  ---------- */
+      :root {
+        --navy-900: #0a1128;
+        --navy-800: #11193b;
+        --purple-700: #2a1a5e;
+        --electric: #38bdf8;
+        --electric-strong: #0ea5e9;
+        --white: #ffffff;
+        --text: #e6ecff;
+        --text-dim: #a8b2d1;
+        --success: #22c55e;
+        --success-bg: rgba(34, 197, 94, 0.12);
+        --error: #ef4444;
+        --error-bg: rgba(239, 68, 68, 0.12);
+        --glass: rgba(255, 255, 255, 0.06);
+        --glass-strong: rgba(255, 255, 255, 0.1);
+        --border: rgba(255, 255, 255, 0.12);
+        --shadow-soft: 0 10px 40px rgba(0, 0, 0, 0.35);
+      }
+
+      *, *::before, *::after { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+
+      body {
+        font-family: "Inter", system-ui, -apple-system, sans-serif;
+        color: var(--text);
+        min-height: 100vh;
+        background:
+          radial-gradient(1000px 600px at 10% -10%, rgba(56, 189, 248, 0.18), transparent 60%),
+          radial-gradient(900px 500px at 100% 0%, rgba(124, 58, 237, 0.22), transparent 60%),
+          linear-gradient(135deg, var(--navy-900) 0%, var(--navy-800) 45%, var(--purple-700) 100%);
+        background-attachment: fixed;
+        padding: 32px 20px 60px;
+      }
+
+      .container { max-width: 1100px; margin: 0 auto; }
+
+      /* ----------  Header  ---------- */
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 36px;
+        flex-wrap: wrap;
+      }
+      .brand h1 {
+        font-size: 28px;
+        font-weight: 800;
+        margin: 0 0 4px;
+        letter-spacing: -0.02em;
+      }
+      .brand .subtitle {
+        margin: 0;
+        color: var(--text-dim);
+        font-size: 14px;
+        font-weight: 500;
+      }
+      .brand .developer {
+        display: inline-block;
+        margin-top: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--electric);
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 14px;
+        background: linear-gradient(135deg, #ff9900 0%, #ff6f00 100%);
+        color: #1a1a1a;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        box-shadow: 0 4px 14px rgba(255, 153, 0, 0.35);
+      }
+      .badge::before {
+        content: "";
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #1a1a1a;
+      }
+
+      /* ----------  Glass cards  ---------- */
+      .glass {
+        background: var(--glass);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        box-shadow: var(--shadow-soft);
+      }
+
+      /* ----------  Upload card  ---------- */
+      .upload-card {
+        padding: 36px;
+        margin: 0 auto;
+      }
+      .upload-card h2 {
+        margin: 0 0 6px;
+        font-size: 20px;
+        font-weight: 700;
+      }
+      .upload-card p.helper {
+        margin: 0 0 24px;
+        color: var(--text-dim);
+        font-size: 14px;
+      }
+
+      .dropzone {
+        border: 2px dashed rgba(255, 255, 255, 0.2);
+        border-radius: 16px;
+        padding: 40px 24px;
+        text-align: center;
+        cursor: pointer;
+        transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+        background: rgba(255, 255, 255, 0.03);
+      }
+      .dropzone:hover {
+        border-color: var(--electric);
+        background: rgba(56, 189, 248, 0.06);
+      }
+      .dropzone.dragover {
+        border-color: var(--electric);
+        background: rgba(56, 189, 248, 0.12);
+        transform: scale(1.01);
+      }
+      .dropzone .cloud-icon {
+        width: 56px;
+        height: 56px;
+        margin: 0 auto 14px;
+        color: var(--electric);
+      }
+      .dropzone .primary-text {
+        font-weight: 600;
+        font-size: 16px;
+        margin: 0 0 4px;
+      }
+      .dropzone .secondary-text {
+        color: var(--text-dim);
+        font-size: 13px;
+        margin: 0;
+      }
+      .browse-link {
+        color: var(--electric);
+        font-weight: 600;
+        text-decoration: underline;
+      }
+      input[type="file"] { display: none; }
+
+      /* Selected file preview */
+      .file-preview {
+        display: none;
+        align-items: center;
+        gap: 14px;
+        margin-top: 20px;
+        padding: 14px 16px;
+        border-radius: 12px;
+        background: var(--glass-strong);
+        border: 1px solid var(--border);
+      }
+      .file-preview.visible { display: flex; }
+      .file-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, var(--electric) 0%, var(--electric-strong) 100%);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 12px;
+        flex-shrink: 0;
+        letter-spacing: 0.04em;
+      }
+      .file-icon.pdf { background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%); }
+      .file-icon.img { background: linear-gradient(135deg, #22c55e 0%, #15803d 100%); }
+      .file-icon.doc { background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); }
+      .file-icon.zip { background: linear-gradient(135deg, #a855f7 0%, #6b21a8 100%); }
+      .file-meta { flex: 1; min-width: 0; }
+      .file-name {
+        font-weight: 600;
+        font-size: 14px;
+        margin: 0 0 2px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .file-size {
+        margin: 0;
+        color: var(--text-dim);
+        font-size: 12px;
+      }
+
+      /* Progress bar */
+      .progress-wrap {
+        display: none;
+        margin-top: 16px;
+      }
+      .progress-wrap.visible { display: block; }
+      .progress-track {
+        height: 6px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 999px;
+        overflow: hidden;
+      }
+      .progress-bar {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, var(--electric) 0%, #c084fc 100%);
+        border-radius: 999px;
+        transition: width 0.25s ease;
+      }
+      .progress-bar.indeterminate {
+        width: 30% !important;
+        animation: slide 1.4s ease-in-out infinite;
+      }
+      @keyframes slide {
+        0% { transform: translateX(-100%); }
+        100% { transform: translateX(400%); }
+      }
+
+      /* Upload button */
+      .upload-btn {
+        margin-top: 22px;
+        width: 100%;
+        padding: 14px 20px;
+        background: linear-gradient(135deg, var(--electric) 0%, var(--electric-strong) 100%);
+        color: white;
+        border: none;
+        border-radius: 12px;
+        font-family: inherit;
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        transition: transform 0.15s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+        box-shadow: 0 8px 22px rgba(14, 165, 233, 0.35);
+      }
+      .upload-btn:hover:not(:disabled) {
+        transform: translateY(-1px);
+        box-shadow: 0 12px 28px rgba(14, 165, 233, 0.45);
+      }
+      .upload-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+      .spinner {
+        display: none;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        border: 2.5px solid rgba(255, 255, 255, 0.35);
+        border-top-color: white;
+        animation: spin 0.8s linear infinite;
+      }
+      .spinner.visible { display: inline-block; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+
+      /* ----------  Result card  ---------- */
+      .result {
+        display: none;
+        margin-top: 20px;
+        padding: 20px;
+        border-radius: 14px;
+        animation: fadeIn 0.35s ease;
+      }
+      .result.visible { display: block; }
+      .result.success {
+        background: var(--success-bg);
+        border: 1px solid rgba(34, 197, 94, 0.35);
+      }
+      .result.error {
+        background: var(--error-bg);
+        border: 1px solid rgba(239, 68, 68, 0.35);
+      }
+      .result .title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 700;
+        font-size: 15px;
+        margin: 0 0 8px;
+      }
+      .result.success .title { color: #4ade80; }
+      .result.error .title { color: #f87171; }
+      .result .info { font-size: 13px; color: var(--text-dim); margin: 4px 0; }
+      .result-actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 14px;
+        flex-wrap: wrap;
+      }
+      .pill-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 9px 14px;
+        border-radius: 999px;
+        font-family: inherit;
+        font-weight: 600;
+        font-size: 13px;
+        cursor: pointer;
+        text-decoration: none;
+        border: 1px solid var(--border);
+        background: var(--glass-strong);
+        color: var(--text);
+        transition: background 0.15s ease, transform 0.15s ease;
+      }
+      .pill-btn:hover { background: rgba(255, 255, 255, 0.16); transform: translateY(-1px); }
+      .pill-btn.primary {
+        background: linear-gradient(135deg, var(--electric) 0%, var(--electric-strong) 100%);
+        border-color: transparent;
+        color: white;
+      }
+      @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+      /* ----------  Stats grid  ---------- */
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 18px;
+        margin-top: 30px;
+      }
+      .stat-card {
+        padding: 22px;
+        border-radius: 16px;
+      }
+      .stat-card .label {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--text-dim);
+        margin: 0 0 10px;
+      }
+      .stat-card .value {
+        font-size: 22px;
+        font-weight: 700;
+        margin: 0;
+        word-break: break-all;
+      }
+      .stat-card .value.muted { color: var(--text-dim); font-weight: 600; font-size: 14px; }
+
+      /* Footer */
+      footer {
+        margin-top: 36px;
+        text-align: center;
+        font-size: 13px;
+        color: var(--text-dim);
+      }
+      footer a { color: var(--electric); text-decoration: none; }
+
+      /* ----------  Responsive  ---------- */
+      @media (max-width: 720px) {
+        body { padding: 18px 14px 40px; }
+        .upload-card { padding: 24px; border-radius: 16px; }
+        header { flex-direction: column; align-items: flex-start; gap: 12px; }
+        .brand h1 { font-size: 22px; }
+        .stats { grid-template-columns: 1fr; }
+        .dropzone { padding: 28px 16px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <!-- ====== Header ====== -->
+      <header>
+        <div class="brand">
+          <h1>AWS S3 File Upload System</h1>
+          <p class="subtitle">Cloud Storage Solution &middot; AWS S3 + FastAPI</p>
+          <span class="developer">Built by NAEEM ULLAH</span>
+        </div>
+        <span class="badge">AWS S3</span>
+      </header>
+
+      <!-- ====== Upload Card ====== -->
+      <main class="upload-card glass">
+        <h2>Upload a file to S3</h2>
+        <p class="helper">Drag and drop a file below, or click to browse. Files are stored in your private AWS S3 bucket.</p>
+
+        <!-- Drag & drop zone -->
+        <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload area">
+          <svg class="cloud-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 16l-4-4-4 4" />
+            <path d="M12 12v9" />
+            <path d="M20.39 18.39A5 5 0 0018 9h-1.26A8 8 0 103 16.3" />
+            <path d="M16 16l-4-4-4 4" />
+          </svg>
+          <p class="primary-text">Drop your file here</p>
+          <p class="secondary-text">or <span class="browse-link">browse from your computer</span></p>
+          <input type="file" id="fileInput" />
+        </div>
+
+        <!-- Selected file preview -->
+        <div class="file-preview" id="filePreview">
+          <div class="file-icon" id="fileIcon">FILE</div>
+          <div class="file-meta">
+            <p class="file-name" id="fileName">—</p>
+            <p class="file-size" id="fileSize">—</p>
+          </div>
+        </div>
+
+        <!-- Progress -->
+        <div class="progress-wrap" id="progressWrap">
+          <div class="progress-track">
+            <div class="progress-bar" id="progressBar"></div>
+          </div>
+        </div>
+
+        <!-- Upload button -->
+        <button class="upload-btn" id="uploadBtn" disabled>
+          <span class="spinner" id="spinner"></span>
+          <span id="uploadBtnLabel">Upload to S3</span>
+        </button>
+
+        <!-- Result -->
+        <div class="result" id="result" role="status" aria-live="polite"></div>
+      </main>
+
+      <!-- ====== Stats ====== -->
+      <section class="stats">
+        <div class="stat-card glass">
+          <p class="label">Total Uploads (Session)</p>
+          <p class="value" id="statCount">0</p>
+        </div>
+        <div class="stat-card glass">
+          <p class="label">Last Uploaded File</p>
+          <p class="value muted" id="statLast">No uploads yet</p>
+        </div>
+        <div class="stat-card glass">
+          <p class="label">Storage</p>
+          <p class="value muted">AWS S3 Bucket</p>
+        </div>
+      </section>
+
+      <footer>
+        <p>Made by <strong>NAEEM ULLAH</strong> &middot; Powered by FastAPI &amp; AWS S3</p>
+      </footer>
+    </div>
+
+    <script>
+      // ============== Configuration ==============
+      // Base URL of the FastAPI backend exposing POST /upload.
+      const API_URL = "http://localhost:8001/upload";
+      // Maximum file size accepted by the backend (10 MB).
+      const MAX_BYTES = 10 * 1024 * 1024;
+
+      // ============== DOM references ==============
+      // Cache DOM lookups so each interaction stays fast and readable.
+      const dropzone = document.getElementById("dropzone");
+      const fileInput = document.getElementById("fileInput");
+      const filePreview = document.getElementById("filePreview");
+      const fileIcon = document.getElementById("fileIcon");
+      const fileName = document.getElementById("fileName");
+      const fileSize = document.getElementById("fileSize");
+      const progressWrap = document.getElementById("progressWrap");
+      const progressBar = document.getElementById("progressBar");
+      const uploadBtn = document.getElementById("uploadBtn");
+      const uploadBtnLabel = document.getElementById("uploadBtnLabel");
+      const spinner = document.getElementById("spinner");
+      const resultBox = document.getElementById("result");
+      const statCount = document.getElementById("statCount");
+      const statLast = document.getElementById("statLast");
+
+      // Currently selected file, or null if none.
+      let selectedFile = null;
+      // Counter for the "Total Uploads" stat card.
+      let uploadCount = 0;
+
+      // ============== Helpers ==============
+      // Convert byte count into a friendly human-readable string.
+      function formatSize(bytes) {
+        if (bytes < 1024) return bytes + " B";
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+        return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+      }
+
+      // Pick a tag string and color class for the file-type icon based on extension.
+      function iconForFile(file) {
+        const ext = (file.name.split(".").pop() || "").toLowerCase();
+        const map = {
+          pdf:  { label: "PDF",  cls: "pdf" },
+          doc:  { label: "DOC",  cls: "doc" },
+          docx: { label: "DOC",  cls: "doc" },
+          xls:  { label: "XLS",  cls: "doc" },
+          xlsx: { label: "XLS",  cls: "doc" },
+          ppt:  { label: "PPT",  cls: "doc" },
+          pptx: { label: "PPT",  cls: "doc" },
+          png:  { label: "IMG",  cls: "img" },
+          jpg:  { label: "IMG",  cls: "img" },
+          jpeg: { label: "IMG",  cls: "img" },
+          gif:  { label: "IMG",  cls: "img" },
+          webp: { label: "IMG",  cls: "img" },
+          svg:  { label: "IMG",  cls: "img" },
+          zip:  { label: "ZIP",  cls: "zip" },
+          rar:  { label: "ZIP",  cls: "zip" },
+          tar:  { label: "ZIP",  cls: "zip" },
+          gz:   { label: "ZIP",  cls: "zip" },
+        };
+        return map[ext] || { label: ext.toUpperCase().slice(0, 4) || "FILE", cls: "" };
+      }
+
+      // Show a success result card with the public URL and action buttons.
+      function showSuccess(file, url) {
+        resultBox.className = "result success visible";
+        resultBox.innerHTML = `
+          <p class="title">✅ File uploaded successfully!</p>
+          <p class="info"><strong>${escapeHtml(file.name)}</strong> &middot; ${formatSize(file.size)}</p>
+          <div class="result-actions">
+            <a class="pill-btn primary" href="${url}" target="_blank" rel="noopener">Open File</a>
+            <button class="pill-btn" data-copy="${escapeAttr(url)}">Copy Link</button>
+          </div>
+          <p class="info" style="margin-top:12px; word-break:break-all;">${escapeHtml(url)}</p>
+        `;
+        const copyBtn = resultBox.querySelector("[data-copy]");
+        copyBtn.addEventListener("click", () => copyToClipboard(url, copyBtn));
+      }
+
+      // Show an error result card with a status code or message included.
+      function showError(message) {
+        resultBox.className = "result error visible";
+        resultBox.innerHTML = `
+          <p class="title">⚠️ Upload failed</p>
+          <p class="info">${escapeHtml(message)}</p>
+        `;
+      }
+
+      // Hide and clear the result card before each new upload attempt.
+      function clearResult() {
+        resultBox.className = "result";
+        resultBox.innerHTML = "";
+      }
+
+      // Minimal HTML escaping for user-controlled text inserted via innerHTML.
+      function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, (c) => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+        }[c]));
+      }
+      function escapeAttr(s) { return escapeHtml(s); }
+
+      // Copy a string to the clipboard and animate the button label briefly.
+      async function copyToClipboard(text, btn) {
+        try {
+          await navigator.clipboard.writeText(text);
+          const original = btn.textContent;
+          btn.textContent = "Copied!";
+          setTimeout(() => { btn.textContent = original; }, 1400);
+        } catch {
+          btn.textContent = "Copy failed";
+        }
+      }
+
+      // Update the file preview block when a new file is chosen.
+      function setSelectedFile(file) {
+        selectedFile = file || null;
+        clearResult();
+        if (!file) {
+          filePreview.classList.remove("visible");
+          uploadBtn.disabled = true;
+          return;
+        }
+        const icon = iconForFile(file);
+        fileIcon.textContent = icon.label;
+        fileIcon.className = "file-icon " + icon.cls;
+        fileName.textContent = file.name;
+        fileSize.textContent = formatSize(file.size);
+        filePreview.classList.add("visible");
+        uploadBtn.disabled = false;
+      }
+
+      // ============== Drag & drop wiring ==============
+      // Clicking the dropzone (or pressing Enter/Space on it) opens the OS file picker.
+      dropzone.addEventListener("click", () => fileInput.click());
+      dropzone.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); }
+      });
+      // Update preview whenever the user picks a file from the OS picker.
+      fileInput.addEventListener("change", () => setSelectedFile(fileInput.files[0]));
+      // Visual feedback while a file is being dragged over the zone.
+      ["dragenter", "dragover"].forEach((evt) =>
+        dropzone.addEventListener(evt, (e) => { e.preventDefault(); dropzone.classList.add("dragover"); })
+      );
+      ["dragleave", "drop"].forEach((evt) =>
+        dropzone.addEventListener(evt, (e) => { e.preventDefault(); dropzone.classList.remove("dragover"); })
+      );
+      // Capture the dropped file and feed it through the same selection path.
+      dropzone.addEventListener("drop", (e) => {
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) setSelectedFile(file);
+      });
+
+      // ============== Upload flow ==============
+      uploadBtn.addEventListener("click", () => {
+        // Guard: nothing to do without a selected file.
+        if (!selectedFile) return;
+        // Client-side size check that mirrors the backend's 10 MB limit.
+        if (selectedFile.size > MAX_BYTES) {
+          showError(`File is larger than 10 MB (${formatSize(selectedFile.size)}).`);
+          return;
+        }
+        startUpload(selectedFile);
+      });
+
+      // Drive a real progress bar by using XMLHttpRequest, which exposes upload progress.
+      function startUpload(file) {
+        clearResult();
+        spinner.classList.add("visible");
+        uploadBtn.disabled = true;
+        uploadBtnLabel.textContent = "Uploading...";
+        progressWrap.classList.add("visible");
+        progressBar.style.width = "0%";
+        progressBar.classList.remove("indeterminate");
+
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", API_URL, true);
+
+        // Update the progress bar as bytes leave the browser.
+        xhr.upload.addEventListener("progress", (evt) => {
+          if (evt.lengthComputable) {
+            const pct = Math.max(2, Math.round((evt.loaded / evt.total) * 100));
+            progressBar.style.width = pct + "%";
+          } else {
+            progressBar.classList.add("indeterminate");
+          }
+        });
+
+        // Once bytes have all left, the server is processing the upload to S3 — show indeterminate.
+        xhr.upload.addEventListener("load", () => {
+          progressBar.classList.add("indeterminate");
+        });
+
+        // Reset UI when the request finishes (either successfully or with an error).
+        xhr.addEventListener("loadend", () => {
+          spinner.classList.remove("visible");
+          uploadBtn.disabled = false;
+          uploadBtnLabel.textContent = "Upload to S3";
+          progressBar.classList.remove("indeterminate");
+        });
+
+        // Network/CORS failure — fetch could not reach the server at all.
+        xhr.addEventListener("error", () => {
+          progressWrap.classList.remove("visible");
+          showError("Network error: could not reach the backend at " + API_URL);
+        });
+
+        // Inspect the server response when the request returns.
+        xhr.addEventListener("load", () => {
+          progressWrap.classList.remove("visible");
+          if (xhr.status >= 200 && xhr.status < 300) {
+            try {
+              const data = JSON.parse(xhr.responseText);
+              if (data && data.url) {
+                uploadCount += 1;
+                statCount.textContent = String(uploadCount);
+                statLast.textContent = file.name;
+                showSuccess(file, data.url);
+                return;
+              }
+            } catch (_) { /* fall through to error path */ }
+            showError("Unexpected response from server.");
+          } else {
+            // Try to surface the backend's "detail" message if present.
+            let detail = "";
+            try { detail = JSON.parse(xhr.responseText).detail || ""; } catch (_) {}
+            showError(`Upload failed (status ${xhr.status})${detail ? " - " + detail : ""}`);
+          }
+        });
+
+        const formData = new FormData();
+        formData.append("file", file);
+        xhr.send(formData);
+      }
+    </script>
+  </body>
+</html>
